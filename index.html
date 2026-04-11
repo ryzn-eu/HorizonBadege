@@ -311,7 +311,7 @@
             position: absolute;
             inset: 0;
             z-index: 20;
-            background: var(--card); /* O usa var(--success) per un verde pieno */
+            background: var(--card);
         }
         
         #success-state i {
@@ -329,6 +329,8 @@
         #success-state p {
             font-size: 16px;
             color: var(--text-muted);
+            text-align: center;
+            padding: 0 20px;
         }
 
         /* Pannello Inferiore (Controlli Fluttuanti) */
@@ -352,7 +354,7 @@
         }
         /* Bottone disabilitato visivamente */
         .segment-btn:disabled {
-            opacity: 0.5;
+            opacity: 0.4;
             cursor: not-allowed;
         }
         
@@ -532,7 +534,7 @@
         // LOGICA CORE DELL'APP BADGE
         // ========================================================
         let currentStaffId = null;
-        let currentType = 'Ingresso'; // Di default, l'operatore deve entrare
+        let currentType = 'Ingresso'; 
         let isProcessing = false;
         let html5QrCode = null;
 
@@ -540,8 +542,7 @@
             return name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
         }
 
-        // --- GESTIONE STATO INGRESSO/USCITA ---
-        // Salva lo stato nel localStorage per ricordarselo anche chiudendo l'app
+        // --- GESTIONE STATO INGRESSO/USCITA BLINDATA ---
         function salvaStatoTimbratura(ultimoTipo) {
             localStorage.setItem('ultimoTipoTimbratura', ultimoTipo);
             localStorage.setItem('dataUltimaTimbratura', new Date().toISOString());
@@ -551,75 +552,56 @@
             const ultimoTipo = localStorage.getItem('ultimoTipoTimbratura');
             const dataTimbratura = localStorage.getItem('dataUltimaTimbratura');
 
-            // Se è passata più di mezza giornata (es. 12 ore), resettiamo su Ingresso
-            if (dataTimbratura) {
+            let prossimoTipo = 'Ingresso'; // Di base ci si aspetta che uno entri
+
+            // Se l'ultima cosa fatta è "Ingresso" ed è passato meno di un turno (es 14 ore), il prossimo è "Uscita"
+            if (dataTimbratura && ultimoTipo === 'Ingresso') {
                 const diffOre = (new Date() - new Date(dataTimbratura)) / (1000 * 60 * 60);
-                if (diffOre > 12) {
-                    impostaInterfacciaTimbratura('Uscita'); // Ha senso che dopo 12 ore debba rientrare, quindi l'ultima è considerata Uscita.
-                    return;
+                if (diffOre <= 14) {
+                    prossimoTipo = 'Uscita';
                 }
             }
 
-            if (ultimoTipo) {
-                impostaInterfacciaTimbratura(ultimoTipo);
-            } else {
-                // Primo avvio in assoluto
-                impostaInterfacciaTimbratura('Uscita'); // Fingiamo sia uscito per fargli fare l'ingresso
-            }
+            impostaInterfacciaTimbratura(prossimoTipo);
         }
 
-        // Aggiorna la UI (bottoni e scanner) in base a cosa ha fatto l'ultima volta
-        function impostaInterfacciaTimbratura(ultimaTimbraturaFatta) {
+        function impostaInterfacciaTimbratura(tipoRichiesto) {
             const btnIngresso = document.getElementById('btn-ingresso');
             const btnUscita = document.getElementById('btn-uscita');
             const typeSelector = document.getElementById('type-selector');
             const readerContainer = document.getElementById('reader-container');
             const successState = document.getElementById('success-state');
 
-            // Nascondiamo lo schermo verde di default
-            successState.style.display = 'none';
-            readerContainer.style.opacity = '1';
+            // Imposta logica interna
+            currentType = tipoRichiesto;
 
-            if (ultimaTimbraturaFatta === 'Ingresso') {
-                // È già entrato. Ora può SOLO uscire.
-                currentType = 'Uscita';
-                btnIngresso.disabled = true;
+            if (tipoRichiesto === 'Uscita') {
+                // L'utente deve uscire (significa che ha già timbrato Ingresso)
+                btnIngresso.disabled = true; // Blocca entrata
                 btnUscita.disabled = false;
-                
-                // Aggiorna UI CSS
                 typeSelector.classList.remove('mode-ingresso');
                 typeSelector.classList.add('mode-uscita');
-                
-                // Se è entrato, nascondiamo la fotocamera e mostriamo che è dentro
-                readerContainer.style.opacity = '0';
-                setTimeout(() => {
-                    successState.style.display = 'flex';
-                    document.getElementById('success-message').innerText = "Sei attualmente IN SEDE.";
-                }, 300);
-
             } else {
-                // È uscito (o non ha mai timbrato). Ora può SOLO entrare.
-                currentType = 'Ingresso';
+                // L'utente deve entrare (significa che ha già timbrato Uscita o è il primo avvio)
                 btnIngresso.disabled = false;
-                btnUscita.disabled = true;
-                
-                // Aggiorna UI CSS
+                btnUscita.disabled = true; // Blocca uscita
                 typeSelector.classList.remove('mode-uscita');
                 typeSelector.classList.add('mode-ingresso');
-                
-                // Mostra la fotocamera per farlo entrare
-                if(html5QrCode && html5QrCode.isScanning) {
-                    // La fotocamera è già accesa, va bene così
-                } else if (currentStaffId) {
-                    // Se ha fatto login ma la fotocamera è spenta (es. riapertura app), riavviala
-                    inizializzaScannerCore();
-                }
+            }
+
+            // Se l'app si è appena avviata (non c'è uno scanner attivo), prepariamo lo scanner
+            successState.style.display = 'none';
+            readerContainer.style.opacity = '1';
+            
+            // Non avviare se non ha fatto il login
+            if(document.getElementById('login-screen').style.display === 'none') {
+                isProcessing = false; // Reset di sicurezza
+                inizializzaScannerCore();
             }
         }
 
-        // Funzione chiamata quando l'utente clicca il bottone del segmento
-        function setType(type) {
-            // Seleziona il tipo richiesto e sblocca la fotocamera
+        // Funzione chiamata quando l'utente clicca il bottone abilitato
+        async function setType(type) {
             currentType = type;
             const typeSelector = document.getElementById('type-selector');
             const readerContainer = document.getElementById('reader-container');
@@ -633,13 +615,13 @@
                 typeSelector.classList.add('mode-uscita');
             }
 
-            // Nascondi schermo verde e mostra scanner
+            // Nascondi schermo verde (se presente) e mostra scanner
             successState.style.display = 'none';
             readerContainer.style.opacity = '1';
+            document.getElementById('status-text').innerHTML = `<i class="ph ph-scan"></i><span>Inquadra il Totem Aziendale</span>`;
             
-            if (!html5QrCode || !html5QrCode.isScanning) {
-                 inizializzaScannerCore();
-            }
+            isProcessing = false;
+            await inizializzaScannerCore();
         }
 
         // ==========================================
@@ -693,13 +675,8 @@
                     document.getElementById('login-screen').style.display = 'none';
                     document.getElementById('app-screen').style.display = 'flex';
                     
-                    // La logica ripristinaStatoTimbratura deciderà se mostrare lo scanner o la V verde
+                    // Ripristina l'ultimo stato (se deve entrare o uscire) e avvia lo scanner di conseguenza
                     ripristinaStatoTimbratura();
-                    
-                    // Se l'interfaccia si aspetta che lui entri o esca, inizializza lo scanner
-                    if(document.getElementById('reader-container').style.opacity !== '0') {
-                        inizializzaScannerCore();
-                    }
                     
                 } else {
                     document.getElementById('login-error').style.display = 'block';
@@ -714,21 +691,43 @@
         // ==========================================
         // FASE 2: FOTOCAMERA NATIVA & VALIDAZIONE
         // ==========================================
-        function inizializzaScannerCore() {
-            if (html5QrCode && html5QrCode.isScanning) return; // Evita avvii multipli
+        async function fermaScanner() {
+            if (html5QrCode) {
+                try {
+                    const stato = html5QrCode.getState();
+                    // 2 = SCANNING state in html5-qrcode
+                    if (stato === 2) {
+                        await html5QrCode.stop();
+                    }
+                    html5QrCode.clear();
+                } catch(e) {
+                    console.log("Errore stop scanner", e);
+                }
+                html5QrCode = null;
+            }
+        }
+
+        async function inizializzaScannerCore() {
+            if (isProcessing) return; // Blocco sicurezza supplementare
+            
+            // Pulisce tutto prima di (ri)partire
+            await fermaScanner();
 
             html5QrCode = new Html5Qrcode("reader");
             const config = { fps: 10, qrbox: { width: 300, height: 300 } };
 
-            html5QrCode.start({ facingMode: "environment" }, config, onScanSuccess)
-            .catch((err) => {
+            try {
+                await html5QrCode.start({ facingMode: "environment" }, config, onScanSuccess);
+            } catch (err) {
+                console.log(err);
                 alert("Impossibile accedere alla fotocamera. Controlla i permessi in Impostazioni > Safari/Chrome.");
-            });
+            }
         }
 
         async function onScanSuccess(decodedText) {
+            // LOCK ASSOLUTO: Se isProcessing è true, ignora tutti i frame successivi
             if (isProcessing) return;
-            isProcessing = true;
+            isProcessing = true; 
             
             const statusText = document.getElementById('status-text');
             statusText.innerHTML = `<i class="ph ph-spinner ph-spin" style="font-size:24px; color:var(--primary);"></i><span style="color:var(--primary);">Controllo validità...</span>`;
@@ -774,41 +773,54 @@
             try {
                 await window.rtdbSet(window.rtdbRef(window.db, `time_entries/${entryId}`), data);
                 
-                // Ferma la fotocamera per risparmiare batteria
-                if(html5QrCode && html5QrCode.isScanning) {
-                    await html5QrCode.stop();
-                }
-
-                showSuccessAndLock();
+                // Esecuzione corretta! Fermiamo la camera, chiudiamo il processo e salviamo in memoria
                 salvaStatoTimbratura(currentType);
+                await showSuccessAndLock(currentType);
+
             } catch (e) {
                 showError("Impossibile salvare la timbratura.");
             }
         }
 
         // ==========================================
-        // FASE 3: FEEDBACK HAPTIC/VISUAL
+        // FASE 3: FEEDBACK VISIVO E TRANSIZIONE STATO
         // ==========================================
-        function showSuccessAndLock() {
+        async function showSuccessAndLock(tipoTimbrato) {
             const readerContainer = document.getElementById('reader-container');
             const successState = document.getElementById('success-state');
             const st = document.getElementById('status-text');
             
-            // Effetti visivi e sonori
+            // Feedback fisico/sonoro
             if(navigator.vibrate) navigator.vibrate(100);
             try { new Audio('https://www.soundjay.com/buttons/sounds/button-09.mp3').play(); } catch(e) {}
 
-            // Transizione a schermo verde
+            // 1. Spegni e distruggi lo scanner per evitare letture fantasma
+            await fermaScanner();
+
+            // 2. Transizione a schermo verde
             readerContainer.style.opacity = '0';
             setTimeout(() => {
                 successState.style.display = 'flex';
-                document.getElementById('success-message').innerText = `Timbratura di ${currentType} registrata.`;
+                document.getElementById('success-message').innerText = `Sei ${tipoTimbrato === 'Ingresso' ? 'IN SEDE' : 'FUORI SEDE'}.`;
                 
-                // Aggiorna lo stato dei bottoni
-                impostaInterfacciaTimbratura(currentType);
+                // 3. Aggiorna la disponibilità dei bottoni
+                const btnIngresso = document.getElementById('btn-ingresso');
+                const btnUscita = document.getElementById('btn-uscita');
+                
+                if (tipoTimbrato === 'Ingresso') {
+                    // È entrato. Abilita solo l'Uscita.
+                    btnIngresso.disabled = true;
+                    btnUscita.disabled = false;
+                } else {
+                    // È uscito. Abilita solo l'Ingresso.
+                    btnIngresso.disabled = false;
+                    btnUscita.disabled = true;
+                }
                 
                 st.innerHTML = `<i class="ph ph-check-circle"></i><span>Registrazione Completata</span>`;
-                isProcessing = false;
+                
+                // Nota vitale: isProcessing NON viene resettato qui.
+                // Resterà bloccato finché l'utente non cliccherà il bottone abilitato (che richiama setType -> reset isProcessing -> start scanner).
             }, 300);
         }
 
@@ -823,8 +835,8 @@
 
             setTimeout(() => {
                 rw.classList.remove('error');
-                st.innerHTML = `<i class="ph ph-scan"></i><span>Inquadra il Totem Aziendale</span>`;
-                isProcessing = false;
+                st.innerHTML = `<i class="ph ph-scan"></i><span>Riprova: Inquadra il Totem</span>`;
+                isProcessing = false; // Solo se c'è un errore permettiamo una nuova scansione
             }, 3000);
         }
     </script>
