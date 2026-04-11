@@ -50,18 +50,25 @@
             --text-main: #000000;
             --text-muted: #8E8E93;
             --border: rgba(60, 60, 67, 0.1);
+            --safe-top: env(safe-area-inset-top, 20px);
+            --safe-bottom: env(safe-area-inset-bottom, 20px);
         }
         
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Inter', sans-serif; -webkit-tap-highlight-color: transparent;}
         
-        body { 
+        html, body {
+            width: 100%;
+            height: 100%;
             background: var(--bg); 
             color: var(--text-main); 
+            overflow: hidden; /* Blocca lo scroll per un vero feel da app */
+        }
+        
+        body { 
             display: flex; 
             flex-direction: column; 
             align-items: center; 
-            min-height: 100vh; 
-            padding: calc(env(safe-area-inset-top) + 20px) 20px calc(env(safe-area-inset-bottom) + 20px);
+            padding: var(--safe-top) 16px var(--safe-bottom);
         }
         
         /* HEADER APP */
@@ -70,25 +77,123 @@
             display: flex; 
             align-items: center; 
             justify-content: center; 
-            gap: 8px;
+            gap: 6px;
             font-weight: 700; 
             font-size: 20px; 
             color: var(--text-main); 
-            margin-bottom: 20px;
+            margin-bottom: 15px;
             letter-spacing: -0.5px;
+            flex-shrink: 0;
         }
         .header i { color: var(--primary); font-size: 26px; }
+
+        /* =========================================
+           BLOCCO PWA (INSTALL SCREEN)
+           ========================================= */
+        #pwa-install-screen {
+            position: absolute;
+            inset: 0;
+            background: var(--bg);
+            z-index: 99999;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 40px;
+        }
+        
+        .lock-icon {
+            font-size: 80px;
+            color: var(--primary);
+            margin-bottom: 20px;
+        }
+
+        .pwa-title {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 15px;
+            letter-spacing: -0.5px;
+        }
+
+        .pwa-desc {
+            font-size: 15px;
+            color: var(--text-muted);
+            max-width: 320px;
+            line-height: 1.5;
+            margin-bottom: 30px;
+        }
+
+        .instructions-box {
+            background: var(--card);
+            border: 1px solid var(--border);
+            padding: 24px;
+            border-radius: 20px;
+            text-align: left;
+            width: 100%;
+            max-width: 340px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+        }
+
+        .instructions-box h4 {
+            color: var(--text-main);
+            font-size: 15px;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .instructions-box p {
+            font-size: 14px;
+            color: var(--text-muted);
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            margin-bottom: 12px;
+            line-height: 1.4;
+        }
+        
+        .instructions-box p i {
+            color: var(--primary);
+            font-size: 18px;
+            margin-top: 2px;
+        }
+        
+        /* Nasconde le istruzioni non pertinenti */
+        #ios-safari-instructions,
+        #ios-chrome-instructions,
+        #android-instructions,
+        #desktop-instructions {
+            display: none;
+        }
+
+        /* Contenitore App Reale */
+        #app-content {
+            display: none; /* Verrà attivato dal JS se è una PWA */
+            flex-direction: column;
+            width: 100%;
+            height: 100%;
+            align-items: center;
+        }
         
         /* --- SCHERMATA LOGIN --- */
         #login-screen { 
             width: 100%; 
-            max-width: 360px; 
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            max-width: 400px;
+        }
+        .login-card {
+            width: 100%;
             background: var(--card); 
-            padding: 40px 30px; 
-            border-radius: 24px; 
-            box-shadow: 0 10px 40px rgba(0,0,0,0.08); 
-            text-align: center; 
-            margin-top: 4vh; 
+            padding: 40px 24px; 
+            border-radius: 32px; 
+            box-shadow: 0 10px 40px rgba(0,0,0,0.05); 
+            text-align: center;
         }
         .login-icon {
             width: 72px; height: 72px;
@@ -99,175 +204,442 @@
             color: var(--primary); font-size: 36px;
         }
         .pin-input { 
-            width: 100%; padding: 16px; border-radius: 14px; 
-            border: 1px solid var(--border); background: var(--bg); color: var(--text-main); 
+            width: 100%; padding: 18px; border-radius: 18px; 
+            border: 1.5px solid var(--border); background: var(--bg); color: var(--text-main); 
             margin-bottom: 24px; outline: none; font-weight: 700; text-align: center; 
-            font-size: 24px; letter-spacing: 6px; transition: all 0.3s ease;
+            font-size: 24px; letter-spacing: 8px; transition: all 0.3s ease;
         }
         .pin-input:focus { border-color: var(--primary); box-shadow: 0 0 0 4px rgba(0,122,255,0.15); }
         .btn { 
-            width: 100%; padding: 16px; border-radius: 14px; border: none; 
+            width: 100%; padding: 18px; border-radius: 18px; border: none; 
             background: var(--primary); color: white; font-weight: 600; font-size: 17px; 
             cursor: pointer; transition: transform 0.1s, opacity 0.2s;
         }
         .btn:active { transform: scale(0.96); opacity: 0.9; }
         
         /* --- SCHERMATA SCANNER --- */
-        #app-screen { display: none; width: 100%; max-width: 380px; flex-direction: column; align-items: center; }
+        #app-screen { 
+            display: none; 
+            width: 100%; 
+            height: 100%;
+            max-width: 400px; 
+            flex-direction: column; 
+            align-items: center; 
+        }
         
         /* Profilo Utente (Pillola in alto) */
         .user-profile {
             width: 100%;
             display: flex;
             align-items: center;
-            background: rgba(255, 255, 255, 0.8);
-            backdrop-filter: blur(20px);
-            -webkit-backdrop-filter: blur(20px);
-            padding: 12px 16px;
+            background: var(--card);
+            padding: 10px 14px;
             border-radius: 100px; /* Effetto pillola */
-            margin-bottom: 25px;
-            box-shadow: 0 4px 20px rgba(0,0,0,0.06);
-            gap: 15px;
-            border: 1px solid rgba(255,255,255,0.5);
+            margin-bottom: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.04);
+            gap: 12px;
+            flex-shrink: 0;
         }
         .user-avatar {
-            width: 44px; height: 44px;
+            width: 40px; height: 40px;
             border-radius: 50%;
             background: linear-gradient(135deg, #007AFF, #5AC8FA);
             color: white;
             display: flex; align-items: center; justify-content: center;
-            font-weight: 700; font-size: 16px;
+            font-weight: 700; font-size: 15px;
             box-shadow: 0 4px 10px rgba(0, 122, 255, 0.3);
             flex-shrink: 0;
         }
         .user-details { text-align: left; flex: 1; overflow: hidden;}
-        .user-name { font-weight: 600; font-size: 15px; color: var(--text-main); margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;}
-        .user-role { font-weight: 500; font-size: 12px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;}
+        .user-name { font-weight: 600; font-size: 15px; color: var(--text-main); margin-bottom: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;}
+        .user-role { font-weight: 500; font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;}
 
-        /* Segmented Control iOS (Ingresso / Uscita) */
-        .segmented-control { 
-            display: flex; width: 100%; margin-bottom: 25px; 
-            background: #E3E3E8; padding: 3px; border-radius: 9px; 
-        }
-        .segment-btn { 
-            flex: 1; padding: 8px 0; border: none; background: transparent; 
-            color: var(--text-main); font-weight: 600; font-size: 14px; 
-            border-radius: 7px; cursor: pointer; transition: all 0.2s ease; 
-        }
-        .segment-btn.active { background: #FFFFFF; color: var(--text-main); box-shadow: 0 1px 3px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.08); }
-
-        /* Contenitore Fotocamera Nativo */
+        /* Contenitore Fotocamera Nativo Edge-to-Edge */
         .scanner-card {
             width: 100%;
-            background: var(--card);
-            padding: 12px;
+            flex: 1; /* Prende tutto lo spazio rimasto in mezzo */
+            background: #000;
             border-radius: 32px;
-            box-shadow: 0 20px 40px rgba(0,0,0,0.08);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
             position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background-color 0.3s ease;
         }
         
-        #reader { 
+        #reader-container { 
             width: 100%; 
-            border-radius: 20px; 
-            overflow: hidden; 
-            background: #000; 
-            position: relative;
-            /* Forza un quadrato perfetto */
-            aspect-ratio: 1 / 1;
+            height: 100%;
+            position: absolute;
+            inset: 0;
+            transition: opacity 0.3s ease;
         }
         
-        /* Video della fotocamera: copre l'intero quadrato */
+        /* Forzatura stili per abbattere html5-qrcode */
+        #reader { width: 100%; height: 100%; border: none !important;}
         #reader video { 
             width: 100% !important; 
             height: 100% !important; 
-            object-fit: cover !important; 
-            border-radius: 20px; 
+            object-fit: cover !important; /* Questo toglie le bande nere */
+            border-radius: 32px; 
         }
+        #reader a, #reader button, #reader span { display: none !important; }
 
         /* Overlay mirino (Corners) */
         .scanner-overlay {
             position: absolute; inset: 0; pointer-events: none;
-            border: 4px solid transparent; border-radius: 20px;
-            z-index: 10; transition: border-color 0.3s;
+            border: 6px solid transparent; border-radius: 32px;
+            z-index: 10; transition: border-color 0.3s, background-color 0.3s;
         }
-        .scanner-overlay::before {
-            content: ''; position: absolute; inset: 40px; 
-            border: 2px dashed rgba(255,255,255,0.6); border-radius: 16px;
+        .scanner-overlay-corners {
+            position: absolute; inset: 50px;
+            border: 2px solid rgba(255,255,255,0.4); border-radius: 24px;
+            box-shadow: 0 0 0 4000px rgba(0,0,0,0.4); /* Scurisce tutto attorno al mirino */
         }
 
-        .success .scanner-overlay { border-color: var(--success); box-shadow: inset 0 0 0 1000px rgba(52, 199, 89, 0.2); }
-        .error .scanner-overlay { border-color: var(--danger); box-shadow: inset 0 0 0 1000px rgba(255, 59, 48, 0.2); }
+        .success .scanner-overlay { border-color: var(--success); background-color: rgba(52, 199, 89, 0.15); }
+        .error .scanner-overlay { border-color: var(--danger); background-color: rgba(255, 59, 48, 0.15); }
         
+        /* Stato Timbratura Effettuata (Nascosto di default) */
+        #success-state {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: absolute;
+            inset: 0;
+            z-index: 20;
+            background: var(--card); /* O usa var(--success) per un verde pieno */
+        }
+        
+        #success-state i {
+            font-size: 80px;
+            color: var(--success);
+            margin-bottom: 20px;
+        }
+        
+        #success-state h2 {
+            font-size: 24px;
+            color: var(--text-main);
+            margin-bottom: 10px;
+        }
+        
+        #success-state p {
+            font-size: 16px;
+            color: var(--text-muted);
+        }
+
+        /* Pannello Inferiore (Controlli Fluttuanti) */
+        .bottom-controls {
+            width: 100%;
+            margin-top: 20px;
+            flex-shrink: 0;
+        }
+
+        /* Segmented Control iOS (Ingresso / Uscita) */
+        .segmented-control { 
+            display: flex; width: 100%; 
+            background: #E3E3E8; padding: 4px; border-radius: 12px; 
+            position: relative;
+        }
+        .segment-btn { 
+            flex: 1; padding: 12px 0; border: none; background: transparent; 
+            color: var(--text-main); font-weight: 600; font-size: 15px; 
+            border-radius: 10px; cursor: pointer; transition: all 0.2s ease;
+            z-index: 2;
+        }
+        /* Bottone disabilitato visivamente */
+        .segment-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        /* Sfondo mobile del segmento attivo */
+        .segment-active-bg {
+            position: absolute;
+            top: 4px;
+            bottom: 4px;
+            width: calc(50% - 4px);
+            background: #FFFFFF;
+            border-radius: 10px;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.12);
+            transition: transform 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            z-index: 1;
+        }
+        
+        /* Sposta lo sfondo in base alla modalità attiva */
+        .mode-ingresso .segment-active-bg { transform: translateX(0); }
+        .mode-uscita .segment-active-bg { transform: translateX(calc(100% + 0px)); }
+
         /* Feedback testuale */
         .status-box { 
-            margin-top: 30px; font-size: 16px; font-weight: 600; 
-            text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
-            color: var(--text-muted); min-height: 60px;
+            margin-top: 15px; font-size: 14px; font-weight: 600; 
+            text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+            color: var(--text-muted); min-height: 50px;
         }
-        .status-box i { font-size: 28px; }
+        .status-box i { font-size: 24px; }
     </style>
 </head>
 <body>
 
-    <div class="header">
-        <i class="ph-fill ph-aperture"></i> Horizon
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js')
+                .then(reg => console.log('Service Worker registrato.', reg))
+                .catch(err => console.log('Service Worker fallito.', err));
+            });
+        }
+    </script>
+
+    <div id="pwa-install-screen">
+        <i class="ph-fill ph-app-window lock-icon"></i>
+        <h1 class="pwa-title">Installa l'App</h1>
+        <p class="pwa-desc">
+            Per utilizzare il badge aziendale, devi installare questa applicazione sul tuo dispositivo.
+        </p>
+        
+        <div class="instructions-box" id="instructions-container">
+            <div id="ios-safari-instructions">
+                <h4><i class="ph-fill ph-apple-logo"></i> iOS (Safari)</h4>
+                <p><i class="ph ph-export"></i> 1. Tocca l'icona "Condividi" in basso.</p>
+                <p><i class="ph ph-plus-square"></i> 2. Scorri e seleziona "Aggiungi a Schermata Home".</p>
+                <p><i class="ph ph-app-window"></i> 3. Apri l'app dalla Home.</p>
+            </div>
+            
+            <div id="ios-chrome-instructions">
+                <h4><i class="ph-fill ph-apple-logo"></i> iOS (Chrome/Altro)</h4>
+                <p><i class="ph ph-warning-circle" style="color: var(--warning);"></i> Su iPhone/iPad l'installazione è supportata <b>solo tramite Safari</b>.</p>
+                <p><i class="ph ph-arrow-square-out"></i> Apri questo link su Safari per installare l'app.</p>
+            </div>
+
+            <div id="android-instructions">
+                <h4><i class="ph-fill ph-android-logo"></i> Android</h4>
+                <p><i class="ph ph-dots-three-vertical"></i> 1. Tocca i tre puntini del menu in alto a destra.</p>
+                <p><i class="ph ph-download-simple"></i> 2. Seleziona "Installa app" o "Aggiungi a Home".</p>
+                <p><i class="ph ph-app-window"></i> 3. Apri l'app dalla Home.</p>
+            </div>
+
+            <div id="desktop-instructions">
+                <h4><i class="ph ph-desktop"></i> Desktop</h4>
+                <p><i class="ph ph-download-simple"></i> Clicca sull'icona di installazione nella barra degli indirizzi o nel menu del browser.</p>
+            </div>
+        </div>
     </div>
 
-    <div id="login-screen">
-        <div class="login-icon"><i class="ph-fill ph-lock-key"></i></div>
-        <h3 style="margin-bottom: 8px; font-weight: 700; font-size: 22px;">Codice di Sicurezza</h3>
-        <p style="font-size: 14px; color: var(--text-muted); margin-bottom: 30px; line-height: 1.4;">Inserisci il PIN fornito dalle Risorse Umane per abilitare il tuo badge.</p>
-        
-        <input type="password" id="pin" class="pin-input" placeholder="PIN">
-        <button class="btn" id="btn-login" onclick="effettuaLogin()">Sblocca Badge</button>
-        <p id="login-error" style="color: var(--danger); font-size: 14px; margin-top: 20px; display: none; font-weight: 500;">Codice PIN non valido o revocato.</p>
-    </div>
-
-    <div id="app-screen">
-        
-        <div class="user-profile">
-            <div class="user-avatar" id="staff-avatar">LB</div>
-            <div class="user-details">
-                <div class="user-name" id="staff-name">Luis Brotto</div>
-                <div class="user-role" id="staff-role">Operatore</div>
-            </div>
-            <i class="ph-fill ph-check-circle" style="color: var(--success); font-size: 24px;"></i>
+    <div id="app-content">
+        <div class="header">
+            <i class="ph-fill ph-aperture"></i> Horizon
         </div>
 
-        <div class="segmented-control">
-            <button class="segment-btn active" onclick="setType('Ingresso', this)">Ingresso</button>
-            <button class="segment-btn" onclick="setType('Uscita', this)">Uscita</button>
-        </div>
-
-        <div class="scanner-card" id="reader-wrapper">
-            <div id="reader">
-                <div class="scanner-overlay"></div>
+        <div id="login-screen">
+            <div class="login-card">
+                <div class="login-icon"><i class="ph-fill ph-lock-key"></i></div>
+                <h3 style="margin-bottom: 8px; font-weight: 700; font-size: 22px;">Codice di Sicurezza</h3>
+                <p style="font-size: 14px; color: var(--text-muted); margin-bottom: 30px; line-height: 1.4;">Inserisci il PIN fornito dalle Risorse Umane per abilitare il tuo badge.</p>
+                
+                <input type="password" id="pin" class="pin-input" placeholder="PIN">
+                <button class="btn" id="btn-login" onclick="effettuaLogin()">Sblocca Badge</button>
+                <p id="login-error" style="color: var(--danger); font-size: 14px; margin-top: 20px; display: none; font-weight: 500;">Codice PIN non valido o revocato.</p>
             </div>
         </div>
 
-        <div id="status-text" class="status-box">
-            <i class="ph ph-scan"></i>
-            <span>Pronto: Inquadra il Totem</span>
+        <div id="app-screen">
+            
+            <div class="user-profile">
+                <div class="user-avatar" id="staff-avatar">LB</div>
+                <div class="user-details">
+                    <div class="user-name" id="staff-name">Luis Brotto</div>
+                    <div class="user-role" id="staff-role">Operatore</div>
+                </div>
+                <i class="ph-fill ph-check-circle" style="color: var(--success); font-size: 24px;"></i>
+            </div>
+
+            <div class="scanner-card" id="reader-wrapper">
+                <div id="reader-container">
+                    <div id="reader"></div>
+                    <div class="scanner-overlay">
+                        <div class="scanner-overlay-corners"></div>
+                    </div>
+                </div>
+                
+                <div id="success-state">
+                    <i class="ph-fill ph-check-circle"></i>
+                    <h2>Accesso Confermato</h2>
+                    <p id="success-message">Timbratura registrata correttamente.</p>
+                </div>
+            </div>
+
+            <div class="bottom-controls">
+                <div class="segmented-control mode-ingresso" id="type-selector">
+                    <div class="segment-active-bg"></div>
+                    <button class="segment-btn" id="btn-ingresso" onclick="setType('Ingresso')" disabled>Ingresso</button>
+                    <button class="segment-btn" id="btn-uscita" onclick="setType('Uscita')">Uscita</button>
+                </div>
+
+                <div id="status-text" class="status-box">
+                    <i class="ph ph-scan"></i>
+                    <span>Inquadra il Totem Aziendale</span>
+                </div>
+            </div>
         </div>
     </div>
 
     <script>
-        // REGISTRAZIONE SERVICE WORKER (PER PWA)
-        if ('serviceWorker' in navigator) {
-            window.addEventListener('load', () => {
-                navigator.serviceWorker.register('./sw.js')
-                .catch(err => console.log('SW fallito.', err));
-            });
+        // ========================================================
+        // 2. VERIFICA SISTEMA E ISTRUZIONI DINAMICHE
+        // ========================================================
+        function detectEnvironmentAndShowInstructions() {
+            // Controllo Standard (Chrome, Edge, Android) PWA
+            const isStandalone = window.matchMedia('(display-mode: standalone)').matches;
+            const isFullscreen = window.matchMedia('(display-mode: fullscreen)').matches;
+            // Controllo specifico per Apple WebKit (iOS Safari)
+            const isIosStandalone = window.navigator.standalone === true;
+
+            if (isStandalone || isFullscreen || isIosStandalone) {
+                // È INSTALLATA: Mostra l'app
+                document.getElementById('pwa-install-screen').style.display = 'none';
+                document.getElementById('app-content').style.display = 'flex';
+                // Controlla il localStorage per lo stato (ingresso/uscita) al caricamento
+                ripristinaStatoTimbratura();
+                return;
+            }
+
+            // NON È INSTALLATA: Rileva OS e Browser per mostrare le istruzioni corrette
+            const userAgent = window.navigator.userAgent.toLowerCase();
+            const isIOS = /iphone|ipad|ipod/.test(userAgent);
+            const isSafari = /safari/.test(userAgent) && !/chrome|crios|crmo/.test(userAgent);
+
+            if (isIOS) {
+                if (isSafari) {
+                    document.getElementById('ios-safari-instructions').style.display = 'block';
+                } else {
+                    document.getElementById('ios-chrome-instructions').style.display = 'block';
+                }
+            } else if (/android/.test(userAgent)) {
+                document.getElementById('android-instructions').style.display = 'block';
+            } else {
+                document.getElementById('desktop-instructions').style.display = 'block';
+            }
         }
 
-        let currentStaffId = null;
-        let currentType = 'Ingresso';
-        let isProcessing = false;
-        let html5QrCode = null; // Oggetto scanner core
+        // Esegui controllo al caricamento
+        window.addEventListener('DOMContentLoaded', detectEnvironmentAndShowInstructions);
 
-        // Estrae le prime due lettere per l'avatar
+        // ========================================================
+        // LOGICA CORE DELL'APP BADGE
+        // ========================================================
+        let currentStaffId = null;
+        let currentType = 'Ingresso'; // Di default, l'operatore deve entrare
+        let isProcessing = false;
+        let html5QrCode = null;
+
         function getInitials(name) {
             return name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+        }
+
+        // --- GESTIONE STATO INGRESSO/USCITA ---
+        // Salva lo stato nel localStorage per ricordarselo anche chiudendo l'app
+        function salvaStatoTimbratura(ultimoTipo) {
+            localStorage.setItem('ultimoTipoTimbratura', ultimoTipo);
+            localStorage.setItem('dataUltimaTimbratura', new Date().toISOString());
+        }
+
+        function ripristinaStatoTimbratura() {
+            const ultimoTipo = localStorage.getItem('ultimoTipoTimbratura');
+            const dataTimbratura = localStorage.getItem('dataUltimaTimbratura');
+
+            // Se è passata più di mezza giornata (es. 12 ore), resettiamo su Ingresso
+            if (dataTimbratura) {
+                const diffOre = (new Date() - new Date(dataTimbratura)) / (1000 * 60 * 60);
+                if (diffOre > 12) {
+                    impostaInterfacciaTimbratura('Uscita'); // Ha senso che dopo 12 ore debba rientrare, quindi l'ultima è considerata Uscita.
+                    return;
+                }
+            }
+
+            if (ultimoTipo) {
+                impostaInterfacciaTimbratura(ultimoTipo);
+            } else {
+                // Primo avvio in assoluto
+                impostaInterfacciaTimbratura('Uscita'); // Fingiamo sia uscito per fargli fare l'ingresso
+            }
+        }
+
+        // Aggiorna la UI (bottoni e scanner) in base a cosa ha fatto l'ultima volta
+        function impostaInterfacciaTimbratura(ultimaTimbraturaFatta) {
+            const btnIngresso = document.getElementById('btn-ingresso');
+            const btnUscita = document.getElementById('btn-uscita');
+            const typeSelector = document.getElementById('type-selector');
+            const readerContainer = document.getElementById('reader-container');
+            const successState = document.getElementById('success-state');
+
+            // Nascondiamo lo schermo verde di default
+            successState.style.display = 'none';
+            readerContainer.style.opacity = '1';
+
+            if (ultimaTimbraturaFatta === 'Ingresso') {
+                // È già entrato. Ora può SOLO uscire.
+                currentType = 'Uscita';
+                btnIngresso.disabled = true;
+                btnUscita.disabled = false;
+                
+                // Aggiorna UI CSS
+                typeSelector.classList.remove('mode-ingresso');
+                typeSelector.classList.add('mode-uscita');
+                
+                // Se è entrato, nascondiamo la fotocamera e mostriamo che è dentro
+                readerContainer.style.opacity = '0';
+                setTimeout(() => {
+                    successState.style.display = 'flex';
+                    document.getElementById('success-message').innerText = "Sei attualmente IN SEDE.";
+                }, 300);
+
+            } else {
+                // È uscito (o non ha mai timbrato). Ora può SOLO entrare.
+                currentType = 'Ingresso';
+                btnIngresso.disabled = false;
+                btnUscita.disabled = true;
+                
+                // Aggiorna UI CSS
+                typeSelector.classList.remove('mode-uscita');
+                typeSelector.classList.add('mode-ingresso');
+                
+                // Mostra la fotocamera per farlo entrare
+                if(html5QrCode && html5QrCode.isScanning) {
+                    // La fotocamera è già accesa, va bene così
+                } else if (currentStaffId) {
+                    // Se ha fatto login ma la fotocamera è spenta (es. riapertura app), riavviala
+                    inizializzaScannerCore();
+                }
+            }
+        }
+
+        // Funzione chiamata quando l'utente clicca il bottone del segmento
+        function setType(type) {
+            // Seleziona il tipo richiesto e sblocca la fotocamera
+            currentType = type;
+            const typeSelector = document.getElementById('type-selector');
+            const readerContainer = document.getElementById('reader-container');
+            const successState = document.getElementById('success-state');
+
+            if(type === 'Ingresso') {
+                typeSelector.classList.remove('mode-uscita');
+                typeSelector.classList.add('mode-ingresso');
+            } else {
+                typeSelector.classList.remove('mode-ingresso');
+                typeSelector.classList.add('mode-uscita');
+            }
+
+            // Nascondi schermo verde e mostra scanner
+            successState.style.display = 'none';
+            readerContainer.style.opacity = '1';
+            
+            if (!html5QrCode || !html5QrCode.isScanning) {
+                 inizializzaScannerCore();
+            }
         }
 
         // ==========================================
@@ -283,7 +655,6 @@
 
             try {
                 const dbRoot = window.rtdbRef(window.db);
-                // Preleva tutti i codici badge dal DB
                 const badgeSnap = await window.rtdbGet(window.rtdbChild(dbRoot, 'badges'));
                 const staffSnap = await window.rtdbGet(window.rtdbChild(dbRoot, 'staff'));
                 
@@ -300,7 +671,6 @@
                 }
 
                 if (sbloccato) {
-                    // Cerca l'anagrafica per nome e ruolo
                     let staffName = "Dipendente";
                     let staffRole = "Personale Autorizzato";
                     
@@ -314,16 +684,23 @@
                         });
                     }
 
-                    // Aggiorna l'interfaccia utente
+                    // Aggiorna Interfaccia
                     document.getElementById('staff-name').innerText = staffName;
                     document.getElementById('staff-role').innerText = staffRole;
                     document.getElementById('staff-avatar').innerText = getInitials(staffName);
 
-                    // Transizione schermi
+                    // Switch Schermata
                     document.getElementById('login-screen').style.display = 'none';
                     document.getElementById('app-screen').style.display = 'flex';
                     
-                    inizializzaScannerCore();
+                    // La logica ripristinaStatoTimbratura deciderà se mostrare lo scanner o la V verde
+                    ripristinaStatoTimbratura();
+                    
+                    // Se l'interfaccia si aspetta che lui entri o esca, inizializza lo scanner
+                    if(document.getElementById('reader-container').style.opacity !== '0') {
+                        inizializzaScannerCore();
+                    }
+                    
                 } else {
                     document.getElementById('login-error').style.display = 'block';
                     btn.innerText = "Sblocca Badge";
@@ -334,61 +711,49 @@
             }
         }
 
-        // Selettore Ingresso/Uscita
-        function setType(type, element) {
-            currentType = type;
-            document.querySelectorAll('.segment-btn').forEach(btn => btn.classList.remove('active'));
-            element.classList.add('active');
-        }
-
         // ==========================================
-        // FASE 2: FOTOCAMERA "PULITA" E VALIDAZIONE DB
+        // FASE 2: FOTOCAMERA NATIVA & VALIDAZIONE
         // ==========================================
         function inizializzaScannerCore() {
-            // Usiamo la classe base Html5Qrcode invece di Html5QrcodeScanner
-            // Questo impedisce l'iniezione del link "Scan an Image File" e dei pulsanti
-            html5QrCode = new Html5Qrcode("reader");
-            
-            const config = { fps: 10, qrbox: { width: 250, height: 250 } };
+            if (html5QrCode && html5QrCode.isScanning) return; // Evita avvii multipli
 
-            // Avvia la fotocamera posteriore
+            html5QrCode = new Html5Qrcode("reader");
+            const config = { fps: 10, qrbox: { width: 300, height: 300 } };
+
             html5QrCode.start({ facingMode: "environment" }, config, onScanSuccess)
             .catch((err) => {
-                alert("Impossibile accedere alla fotocamera. Controlla i permessi del browser.");
+                alert("Impossibile accedere alla fotocamera. Controlla i permessi in Impostazioni > Safari/Chrome.");
             });
         }
 
         async function onScanSuccess(decodedText) {
-            // Impedisce scansioni multiple contemporanee
             if (isProcessing) return;
             isProcessing = true;
             
             const statusText = document.getElementById('status-text');
-            statusText.innerHTML = `<i class="ph ph-spinner ph-spin" style="font-size:24px; color:var(--primary);"></i><br><span style="color:var(--primary);">Controllo validità in corso...</span>`;
+            statusText.innerHTML = `<i class="ph ph-spinner ph-spin" style="font-size:24px; color:var(--primary);"></i><span style="color:var(--primary);">Controllo validità...</span>`;
 
             try {
-                // 1. Interroga il database live per vedere l'ultimo codice generato dal Totem
                 const dbRoot = window.rtdbRef(window.db);
                 const serverQrSnap = await window.rtdbGet(window.rtdbChild(dbRoot, 'active_totem_qr'));
                 
                 if (!serverQrSnap.exists()) {
-                    showError("Il Totem all'ingresso risulta spento o offline.");
+                    showError("Il Totem risulta offline.");
                     return;
                 }
 
                 const serverQrData = serverQrSnap.val();
 
-                // 2. Controllo di sicurezza: coincide col server in questo istante?
+                // CONTROLLO BLINDATO
                 if (decodedText !== serverQrData.code) {
-                    showError("Codice QR Scaduto o Falso!");
+                    showError("Codice Scaduto o Non Valido.");
                     return;
                 }
 
-                // 3. Se coincide, esegue la timbratura su Firebase
                 await eseguiTimbratura(decodedText);
 
             } catch (error) {
-                showError("Errore di connessione al database.");
+                showError("Errore di connessione.");
             }
         }
 
@@ -399,7 +764,7 @@
                 staffId: currentStaffId,
                 timestamp: new Date().toISOString(),
                 type: currentType,
-                geo: "Terminale Sede (App Personale)",
+                geo: "Terminale Aziendale PWA",
                 device: navigator.userAgent.includes('iPhone') ? 'Apple iOS' : 'Smartphone OS',
                 validated: true,
                 forced: false,
@@ -408,34 +773,43 @@
 
             try {
                 await window.rtdbSet(window.rtdbRef(window.db, `time_entries/${entryId}`), data);
-                showSuccess();
+                
+                // Ferma la fotocamera per risparmiare batteria
+                if(html5QrCode && html5QrCode.isScanning) {
+                    await html5QrCode.stop();
+                }
+
+                showSuccessAndLock();
+                salvaStatoTimbratura(currentType);
             } catch (e) {
                 showError("Impossibile salvare la timbratura.");
             }
         }
 
         // ==========================================
-        // FASE 3: FEEDBACK VISIVO E APTICO
+        // FASE 3: FEEDBACK HAPTIC/VISUAL
         // ==========================================
-        function showSuccess() {
-            const rw = document.getElementById('reader-wrapper');
+        function showSuccessAndLock() {
+            const readerContainer = document.getElementById('reader-container');
+            const successState = document.getElementById('success-state');
             const st = document.getElementById('status-text');
             
-            rw.classList.add('success');
-            st.innerHTML = `<i class="ph-fill ph-check-circle" style="font-size:28px; color:var(--success);"></i><br><span style="color:var(--success);">Accesso Confermato</span>`;
-            
-            // Feedback di vibrazione (se supportato, es. su Android)
+            // Effetti visivi e sonori
             if(navigator.vibrate) navigator.vibrate(100);
-
-            // Suono di successo
             try { new Audio('https://www.soundjay.com/buttons/sounds/button-09.mp3').play(); } catch(e) {}
 
-            // Ripristina lo stato dopo 3 secondi per permettere una nuova scansione
+            // Transizione a schermo verde
+            readerContainer.style.opacity = '0';
             setTimeout(() => {
-                rw.classList.remove('success');
-                st.innerHTML = `<i class="ph ph-scan"></i><span>Pronto: Inquadra il Totem</span>`;
+                successState.style.display = 'flex';
+                document.getElementById('success-message').innerText = `Timbratura di ${currentType} registrata.`;
+                
+                // Aggiorna lo stato dei bottoni
+                impostaInterfacciaTimbratura(currentType);
+                
+                st.innerHTML = `<i class="ph ph-check-circle"></i><span>Registrazione Completata</span>`;
                 isProcessing = false;
-            }, 3000);
+            }, 300);
         }
 
         function showError(msg) {
@@ -443,15 +817,15 @@
             const st = document.getElementById('status-text');
             
             rw.classList.add('error');
-            st.innerHTML = `<i class="ph-fill ph-x-circle" style="font-size:28px; color:var(--danger);"></i><br><span style="color:var(--danger);">${msg}</span>`;
+            st.innerHTML = `<i class="ph-fill ph-x-circle" style="font-size:26px; color:var(--danger);"></i><span style="color:var(--danger);">${msg}</span>`;
             
             if(navigator.vibrate) navigator.vibrate([50, 50, 50]);
 
             setTimeout(() => {
                 rw.classList.remove('error');
-                st.innerHTML = `<i class="ph ph-scan"></i><span>Riprova: Inquadra il Totem</span>`;
+                st.innerHTML = `<i class="ph ph-scan"></i><span>Inquadra il Totem Aziendale</span>`;
                 isProcessing = false;
-            }, 3500);
+            }, 3000);
         }
     </script>
 </body>
