@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Horizon Badge</title>
+    
+    <link rel="manifest" href="./manifest.json">
+    <meta name="theme-color" content="#0F172A">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Horizon Badge">
+    <link rel="apple-touch-icon" href="./icon-512.png">
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.5.0/firebase-app.js";
+        import { getDatabase, ref, set, get, child } from "https://www.gstatic.com/firebasejs/10.5.0/firebase-database.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyBJjhL9-d-2QMKDYviV7KfYhUOHWDAoasU",
+            authDomain: "horizongls.firebaseapp.com",
+            databaseURL: "https://horizongls-default-rtdb.europe-west1.firebasedatabase.app",
+            projectId: "horizongls",
+            storageBucket: "horizongls.firebasestorage.app",
+            messagingSenderId: "611544552805",
+            appId: "1:611544552805:web:88fb0e35e59fb5bf543d8c"
+        };
+        
+        const app = initializeApp(firebaseConfig);
+        window.db = getDatabase(app);
+        window.rtdbSet = set;
+        window.rtdbGet = get;
+        window.rtdbRef = ref;
+        window.rtdbChild = child;
+    </script>
+
+    <style>
+        :root { --bg: #0F172A; --card: #1E293B; --primary: #3B82F6; --success: #10B981; --danger: #EF4444; --text: #F8FAFC; }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent;}
+        
+        body { 
+            background: var(--bg); 
+            color: var(--text); 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            min-height: 100vh; 
+            padding: env(safe-area-inset-top) 20px env(safe-area-inset-bottom);
+        }
+        
+        .header { width: 100%; text-align: center; padding: 20px 0; font-weight: 800; font-size: 1.2rem; color: var(--primary); letter-spacing: 1px;}
+        
+        /* SCHERMATA LOGIN */
+        #login-screen { width: 100%; max-width: 400px; background: var(--card); padding: 40px 30px; border-radius: 24px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); text-align: center; margin-top: 40px; border: 1px solid #334155;}
+        .pin-input { width: 100%; padding: 18px; border-radius: 12px; border: 2px solid #334155; background: var(--bg); color: white; margin-bottom: 25px; outline: none; font-weight: bold; text-align: center; font-size: 20px; letter-spacing: 3px; transition: border-color 0.3s;}
+        .pin-input:focus { border-color: var(--primary); }
+        .btn { width: 100%; padding: 16px; border-radius: 12px; border: none; background: var(--primary); color: white; font-weight: 800; font-size: 16px; cursor: pointer; transition: transform 0.1s;}
+        .btn:active { transform: scale(0.96); }
+        
+        /* SCHERMATA SCANNER */
+        #app-screen { display: none; width: 100%; max-width: 400px; flex-direction: column; align-items: center; padding-top: 10px;}
+        
+        .user-info { width: 100%; background: var(--card); padding: 15px; border-radius: 16px; margin-bottom: 20px; text-align: center; border: 1px solid #334155;}
+        .user-info span { color: var(--primary); font-weight: 800; font-size: 18px;}
+
+        .type-selector { display: flex; gap: 10px; width: 100%; margin-bottom: 20px; background: #000; padding: 6px; border-radius: 16px; }
+        .type-btn { flex: 1; padding: 14px; border: none; background: transparent; color: #64748B; font-weight: 800; font-size: 15px; border-radius: 12px; cursor: pointer; transition: all 0.3s; }
+        .type-btn.active { background: var(--primary); color: white; }
+
+        #reader-container { width: 100%; border-radius: 20px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.5); border: 3px solid var(--primary); background: black; transition: border-color 0.3s;}
+        #reader-container.success { border-color: var(--success); }
+        #reader-container.error { border-color: var(--danger); }
+        #reader { width: 100%; }
+        
+        /* Nascondi il brutto link HTML5-QRCODE */
+        #reader a { display: none !important; }
+
+        .status-box { margin-top: 25px; font-size: 1.2rem; font-weight: 600; min-height: 40px; text-align: center; display: flex; align-items: center; justify-content: center; gap: 10px;}
+    </style>
+</head>
+<body>
+
+    <div class="header"><i class="ph-fill ph-aperture"></i> HORIZON BADGE</div>
+
+    <div id="login-screen">
+        <i class="ph-fill ph-lock-key" style="font-size: 48px; color: var(--primary); margin-bottom: 15px;"></i>
+        <h3 style="margin-bottom: 10px;">Accesso Personale</h3>
+        <p style="font-size: 13px; color: #94A3B8; margin-bottom: 30px;">Inserisci il PIN di sicurezza fornito dalla Direzione HR.</p>
+        
+        <input type="password" id="pin" class="pin-input" placeholder="••••••">
+        <button class="btn" id="btn-login" onclick="effettuaLogin()">Sblocca Scanner</button>
+        <p id="login-error" style="color: var(--danger); font-size: 13px; margin-top: 20px; display: none; font-weight: 600;">Codice PIN non valido.</p>
+    </div>
+
+    <div id="app-screen">
+        <div class="user-info">
+            <div style="font-size: 11px; color: #94A3B8; text-transform: uppercase; margin-bottom: 4px;">ID Operatore Autenticato</div>
+            <span id="staff-display">#000</span>
+        </div>
+
+        <div class="type-selector">
+            <button class="type-btn active" onclick="setType('Ingresso', this)">INGRESSO</button>
+            <button class="type-btn" onclick="setType('Uscita', this)">USCITA</button>
+        </div>
+
+        <div id="reader-container">
+            <div id="reader"></div>
+        </div>
+
+        <div id="status-text" class="status-box" style="color: #94A3B8;">
+            <i class="ph ph-scan"></i> Inquadra il Totem
+        </div>
+    </div>
+
+    <script>
+        // REGISTRAZIONE SERVICE WORKER (PER PWA)
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js')
+                .then(reg => console.log('Service Worker registrato.', reg))
+                .catch(err => console.log('Service Worker fallito.', err));
+            });
+        }
+
+        let currentStaffId = null;
+        let currentType = 'Ingresso';
+        let isProcessing = false;
+
+        // FASE 1: LOGIN E SBLOCCO
+        async function effettuaLogin() {
+            const inputPin = document.getElementById('pin').value.trim();
+            if(!inputPin) return;
+
+            const btn = document.getElementById('btn-login');
+            btn.innerText = "Verifica in corso...";
+            document.getElementById('login-error').style.display = 'none';
+
+            try {
+                const dbRoot = window.rtdbRef(window.db);
+                const snapshot = await window.rtdbGet(window.rtdbChild(dbRoot, 'badges'));
+                
+                let sbloccato = false;
+
+                if (snapshot.exists()) {
+                    snapshot.forEach(childSnap => {
+                        const badge = childSnap.val();
+                        if (badge.accessCode === inputPin) {
+                            sbloccato = true;
+                            currentStaffId = badge.staffId;
+                        }
+                    });
+                }
+
+                if (sbloccato) {
+                    document.getElementById('login-screen').style.display = 'none';
+                    document.getElementById('app-screen').style.display = 'flex';
+                    document.getElementById('staff-display').innerText = `#${currentStaffId}`;
+                    inizializzaScanner();
+                } else {
+                    document.getElementById('login-error').style.display = 'block';
+                    btn.innerText = "Sblocca Scanner";
+                }
+            } catch (error) {
+                alert("Errore di rete. Controlla la connessione.");
+                btn.innerText = "Sblocca Scanner";
+            }
+        }
+
+        // FASE 2: SCANNER & VALIDAZIONE FIREBASE
+        function setType(type, element) {
+            currentType = type;
+            document.querySelectorAll('.type-btn').forEach(btn => btn.classList.remove('active'));
+            element.classList.add('active');
+        }
+
+        async function onScanSuccess(scannedText) {
+            if (isProcessing) return;
+            isProcessing = true;
+            
+            const statusText = document.getElementById('status-text');
+            statusText.innerHTML = `<i class="ph ph-spinner ph-spin"></i> Verifica server in corso...`;
+            statusText.style.color = "var(--primary)";
+
+            try {
+                const dbRoot = window.rtdbRef(window.db);
+                const serverQrSnap = await window.rtdbGet(window.rtdbChild(dbRoot, 'active_totem_qr'));
+                
+                if (!serverQrSnap.exists()) {
+                    showError("Totem offline. Rivolgersi ad HR.");
+                    return;
+                }
+
+                const serverQrData = serverQrSnap.val();
+
+                // CONTROLLO BLINDATO: Verifica esatta stringa
+                if (scannedText !== serverQrData.code) {
+                    showError("Codice Scaduto o Falso!");
+                    return;
+                }
+
+                // Invia timbratura
+                inviaTimbratura(scannedText);
+
+            } catch (error) {
+                showError("Errore connessione server.");
+            }
+        }
+
+        async function inviaTimbratura(scannedText) {
+            const entryId = Date.now().toString();
+            const data = {
+                id: parseInt(entryId),
+                staffId: currentStaffId,
+                timestamp: new Date().toISOString(),
+                type: currentType,
+                geo: "Registrazione da App PWA",
+                device: navigator.userAgent.includes('iPhone') ? 'iPhone' : 'Smartphone',
+                validated: true,
+                forced: false,
+                validationHash: scannedText
+            };
+
+            try {
+                await window.rtdbSet(window.rtdbRef(window.db, `time_entries/${entryId}`), data);
+                showSuccess();
+            } catch (e) {
+                showError("Errore durante il salvataggio.");
+            }
+        }
+
+        function showSuccess() {
+            const rc = document.getElementById('reader-container');
+            const st = document.getElementById('status-text');
+            
+            rc.classList.add('success');
+            st.innerHTML = `<i class="ph-fill ph-check-circle"></i> Timbratura Valida!`;
+            st.style.color = "var(--success)";
+            
+            // Vibrazione se supportata dal telefono
+            if(navigator.vibrate) navigator.vibrate(200);
+
+            setTimeout(() => {
+                rc.classList.remove('success');
+                st.innerHTML = `<i class="ph ph-scan"></i> Inquadra il Totem`;
+                st.style.color = "#94A3B8";
+                isProcessing = false;
+            }, 3000);
+        }
+
+        function showError(msg) {
+            const rc = document.getElementById('reader-container');
+            const st = document.getElementById('status-text');
+            
+            rc.classList.add('error');
+            st.innerHTML = `<i class="ph-fill ph-x-circle"></i> ${msg}`;
+            st.style.color = "var(--danger)";
+            
+            if(navigator.vibrate) navigator.vibrate([100, 50, 100]);
+
+            setTimeout(() => {
+                rc.classList.remove('error');
+                st.innerHTML = `<i class="ph ph-scan"></i> Inquadra il Totem`;
+                st.style.color = "#94A3B8";
+                isProcessing = false;
+            }, 3000);
+        }
+
+        function inizializzaScanner() {
+            let scanner = new Html5QrcodeScanner("reader", { 
+                fps: 10, 
+                qrbox: {width: 250, height: 250}, 
+                aspectRatio: 1.0,
+                showTorchButtonIfSupported: true 
+            }, false);
+            scanner.render(onScanSuccess);
+        }
+    </script>
+</body>
+</html>
