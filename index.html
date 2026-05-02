@@ -42,11 +42,11 @@
     <style>
         /* Design System iOS Nativo */
         :root { 
-            --bg: #F2F2F7; /* Grigio chiaro tipico sfondi iOS */
+            --bg: #F2F2F7; 
             --card: #FFFFFF; 
-            --primary: #007AFF; /* Blu iOS */
-            --success: #34C759; /* Verde iOS */
-            --danger: #FF3B30;  /* Rosso iOS */
+            --primary: #007AFF; 
+            --success: #34C759; 
+            --danger: #FF3B30;  
             --text-main: #000000;
             --text-muted: #8E8E93;
             --border: rgba(60, 60, 67, 0.1);
@@ -61,7 +61,7 @@
             height: 100%;
             background: var(--bg); 
             color: var(--text-main); 
-            overflow: hidden; /* Blocca lo scroll per un vero feel da app */
+            overflow: hidden; 
         }
         
         body { 
@@ -253,6 +253,7 @@
         .user-details { text-align: left; flex: 1; overflow: hidden;}
         .user-name { font-weight: 600; font-size: 15px; color: var(--text-main); margin-bottom: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;}
         .user-role { font-weight: 500; font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;}
+        .btn-logout { background: rgba(255,59,48,0.1); color: var(--danger); border: none; padding: 6px 12px; border-radius: 12px; font-weight: 700; font-size: 12px; cursor: pointer; }
 
         /* Contenitore Fotocamera Nativo Edge-to-Edge */
         .scanner-card {
@@ -440,10 +441,10 @@
             <div class="login-card">
                 <div class="login-icon"><i class="ph-fill ph-lock-key"></i></div>
                 <h3 style="margin-bottom: 8px; font-weight: 700; font-size: 22px;">Codice di Sicurezza</h3>
-                <p style="font-size: 14px; color: var(--text-muted); margin-bottom: 30px; line-height: 1.4;">Inserisci il PIN fornito dalle Risorse Umane per abilitare il tuo badge.</p>
+                <p style="font-size: 14px; color: var(--text-muted); margin-bottom: 30px; line-height: 1.4;">Inserisci il PIN fornito dalle Risorse Umane per abilitare il tuo badge sul dispositivo corrente.</p>
                 
                 <input type="password" id="pin" class="pin-input" placeholder="PIN">
-                <button class="btn" id="btn-login" onclick="effettuaLogin()">Sblocca Badge</button>
+                <button class="btn" id="btn-login" onclick="effettuaLogin()">Associa e Sblocca</button>
                 <p id="login-error" style="color: var(--danger); font-size: 14px; margin-top: 20px; display: none; font-weight: 500;">Codice PIN non valido o revocato.</p>
             </div>
         </div>
@@ -456,7 +457,7 @@
                     <div class="user-name" id="staff-name">Luis Brotto</div>
                     <div class="user-role" id="staff-role">Operatore</div>
                 </div>
-                <i class="ph-fill ph-check-circle" style="color: var(--success); font-size: 24px;"></i>
+                <button class="btn-logout" onclick="logoutScollega()">Esci</button>
             </div>
 
             <div class="scanner-card" id="reader-wrapper">
@@ -493,23 +494,28 @@
         // ========================================================
         // 2. VERIFICA SISTEMA E ISTRUZIONI DINAMICHE
         // ========================================================
-        function detectEnvironmentAndShowInstructions() {
-            // Controllo Standard (Chrome, Edge, Android) PWA
+        async function detectEnvironmentAndShowInstructions() {
             const isStandalone = window.matchMedia('(display-mode: standalone)').matches;
             const isFullscreen = window.matchMedia('(display-mode: fullscreen)').matches;
-            // Controllo specifico per Apple WebKit (iOS Safari)
             const isIosStandalone = window.navigator.standalone === true;
 
             if (isStandalone || isFullscreen || isIosStandalone) {
                 // È INSTALLATA: Mostra l'app
                 document.getElementById('pwa-install-screen').style.display = 'none';
                 document.getElementById('app-content').style.display = 'flex';
-                // Controlla il localStorage per lo stato (ingresso/uscita) al caricamento
-                ripristinaStatoTimbratura();
+                
+                // AUTO-LOGIN: Se c'è già il pin in locale, proviamo a riaccedere direttamente
+                const savedPin = localStorage.getItem('badgePin');
+                if(savedPin) {
+                    document.getElementById('pin').value = savedPin;
+                    await effettuaLogin();
+                } else {
+                    ripristinaStatoTimbratura();
+                }
                 return;
             }
 
-            // NON È INSTALLATA: Rileva OS e Browser per mostrare le istruzioni corrette
+            // NON È INSTALLATA
             const userAgent = window.navigator.userAgent.toLowerCase();
             const isIOS = /iphone|ipad|ipod/.test(userAgent);
             const isSafari = /safari/.test(userAgent) && !/chrome|crios|crmo/.test(userAgent);
@@ -576,31 +582,27 @@
             currentType = tipoRichiesto;
 
             if (tipoRichiesto === 'Uscita') {
-                // L'utente deve uscire (significa che ha già timbrato Ingresso)
                 btnIngresso.disabled = true; // Blocca entrata
                 btnUscita.disabled = false;
                 typeSelector.classList.remove('mode-ingresso');
                 typeSelector.classList.add('mode-uscita');
             } else {
-                // L'utente deve entrare (significa che ha già timbrato Uscita o è il primo avvio)
                 btnIngresso.disabled = false;
                 btnUscita.disabled = true; // Blocca uscita
                 typeSelector.classList.remove('mode-uscita');
                 typeSelector.classList.add('mode-ingresso');
             }
 
-            // Se l'app si è appena avviata (non c'è uno scanner attivo), prepariamo lo scanner
             successState.style.display = 'none';
             readerContainer.style.opacity = '1';
             
             // Non avviare se non ha fatto il login
             if(document.getElementById('login-screen').style.display === 'none') {
-                isProcessing = false; // Reset di sicurezza
+                isProcessing = false;
                 inizializzaScannerCore();
             }
         }
 
-        // Funzione chiamata quando l'utente clicca il bottone abilitato
         async function setType(type) {
             currentType = type;
             const typeSelector = document.getElementById('type-selector');
@@ -615,7 +617,6 @@
                 typeSelector.classList.add('mode-uscita');
             }
 
-            // Nascondi schermo verde (se presente) e mostra scanner
             successState.style.display = 'none';
             readerContainer.style.opacity = '1';
             document.getElementById('status-text').innerHTML = `<i class="ph ph-scan"></i><span>Inquadra il Totem Aziendale</span>`;
@@ -625,7 +626,7 @@
         }
 
         // ==========================================
-        // FASE 1: LOGIN E RECUPERO DATI DIPENDENTE
+        // FASE 1: LOGIN E RECUPERO DATI DIPENDENTE (CON DISPOSITIVO UNIVOCO)
         // ==========================================
         async function effettuaLogin() {
             const inputPin = document.getElementById('pin').value.trim();
@@ -635,24 +636,65 @@
             btn.innerText = "Verifica...";
             document.getElementById('login-error').style.display = 'none';
 
+            // 1. Recupera o Genera Device ID
+            let myDeviceId = localStorage.getItem('badgeDeviceId');
+            if(!myDeviceId) {
+                myDeviceId = 'DEV-' + Math.random().toString(36).substring(2, 10) + Date.now().toString().substring(8);
+                localStorage.setItem('badgeDeviceId', myDeviceId);
+            }
+
             try {
                 const dbRoot = window.rtdbRef(window.db);
                 const badgeSnap = await window.rtdbGet(window.rtdbChild(dbRoot, 'badges'));
                 const staffSnap = await window.rtdbGet(window.rtdbChild(dbRoot, 'staff'));
                 
                 let sbloccato = false;
+                let anomalia = false;
+                let updatePromises = [];
 
                 if (badgeSnap.exists()) {
                     badgeSnap.forEach(childSnap => {
                         const badge = childSnap.val();
                         if (badge.accessCode === inputPin) {
-                            sbloccato = true;
-                            currentStaffId = badge.staffId;
+                            
+                            // LOGICA DEVICE BINDING
+                            if (!badge.deviceId) {
+                                // Primo accesso in assoluto, il badge si lega a questo telefono
+                                updatePromises.push(window.rtdbSet(window.rtdbRef(window.db, `badges/${badge.id}/deviceId`), myDeviceId));
+                                sbloccato = true;
+                                currentStaffId = badge.staffId;
+                            } else if (badge.deviceId === myDeviceId) {
+                                // L'accesso avviene dallo stesso telefono registrato
+                                sbloccato = true;
+                                currentStaffId = badge.staffId;
+                            } else {
+                                // Tentativo di accesso da un telefono diverso!
+                                anomalia = true;
+                                const alertData = {
+                                    id: Date.now(),
+                                    staffId: badge.staffId,
+                                    pin: inputPin,
+                                    timestamp: new Date().toISOString(),
+                                    message: `Tentativo di clonazione bloccato. Dispositivo locale (${myDeviceId}) non combacia con quello su Firebase (${badge.deviceId}).`
+                                };
+                                updatePromises.push(window.rtdbSet(window.rtdbRef(window.db, `security_alerts/${alertData.id}`), alertData));
+                            }
                         }
                     });
+                    await Promise.all(updatePromises);
+                }
+
+                if (anomalia) {
+                    document.getElementById('login-error').innerText = "Accesso Negato: Il PIN è stato rilevato su un altro dispositivo. Contattare l'Amministrazione.";
+                    document.getElementById('login-error').style.display = 'block';
+                    btn.innerText = "Associa e Sblocca";
+                    return;
                 }
 
                 if (sbloccato) {
+                    // Salva PIN in locale per auto-login futuro
+                    localStorage.setItem('badgePin', inputPin);
+
                     let staffName = "Dipendente";
                     let staffRole = "Personale Autorizzato";
                     
@@ -679,13 +721,20 @@
                     ripristinaStatoTimbratura();
                     
                 } else {
+                    document.getElementById('login-error').innerText = "Codice PIN non valido o inesistente.";
                     document.getElementById('login-error').style.display = 'block';
-                    btn.innerText = "Sblocca Badge";
+                    btn.innerText = "Associa e Sblocca";
                 }
             } catch (error) {
                 alert("Errore di rete. Controlla la tua connessione internet.");
-                btn.innerText = "Sblocca Badge";
+                btn.innerText = "Associa e Sblocca";
             }
+        }
+
+        // Funzione per cancellare la memoria locale e "sloggarsi" (Il deviceId su DB resta lo stesso, non si sbianca)
+        function logoutScollega() {
+            localStorage.removeItem('badgePin');
+            window.location.reload();
         }
 
         // ==========================================
@@ -710,7 +759,6 @@
         async function inizializzaScannerCore() {
             if (isProcessing) return; // Blocco sicurezza supplementare
             
-            // Pulisce tutto prima di (ri)partire
             await fermaScanner();
 
             html5QrCode = new Html5Qrcode("reader");
@@ -725,7 +773,6 @@
         }
 
         async function onScanSuccess(decodedText) {
-            // LOCK ASSOLUTO: Se isProcessing è true, ignora tutti i frame successivi
             if (isProcessing) return;
             isProcessing = true; 
             
@@ -743,7 +790,6 @@
 
                 const serverQrData = serverQrSnap.val();
 
-                // CONTROLLO BLINDATO
                 if (decodedText !== serverQrData.code) {
                     showError("Codice Scaduto o Non Valido.");
                     return;
@@ -773,7 +819,6 @@
             try {
                 await window.rtdbSet(window.rtdbRef(window.db, `time_entries/${entryId}`), data);
                 
-                // Esecuzione corretta! Fermiamo la camera, chiudiamo il processo e salviamo in memoria
                 salvaStatoTimbratura(currentType);
                 await showSuccessAndLock(currentType);
 
@@ -790,37 +835,29 @@
             const successState = document.getElementById('success-state');
             const st = document.getElementById('status-text');
             
-            // Feedback fisico/sonoro
             if(navigator.vibrate) navigator.vibrate(100);
             try { new Audio('https://www.soundjay.com/buttons/sounds/button-09.mp3').play(); } catch(e) {}
 
-            // 1. Spegni e distruggi lo scanner per evitare letture fantasma
             await fermaScanner();
 
-            // 2. Transizione a schermo verde
             readerContainer.style.opacity = '0';
             setTimeout(() => {
                 successState.style.display = 'flex';
                 document.getElementById('success-message').innerText = `Sei ${tipoTimbrato === 'Ingresso' ? 'IN SEDE' : 'FUORI SEDE'}.`;
                 
-                // 3. Aggiorna la disponibilità dei bottoni
                 const btnIngresso = document.getElementById('btn-ingresso');
                 const btnUscita = document.getElementById('btn-uscita');
                 
                 if (tipoTimbrato === 'Ingresso') {
-                    // È entrato. Abilita solo l'Uscita.
                     btnIngresso.disabled = true;
                     btnUscita.disabled = false;
                 } else {
-                    // È uscito. Abilita solo l'Ingresso.
                     btnIngresso.disabled = false;
                     btnUscita.disabled = true;
                 }
                 
                 st.innerHTML = `<i class="ph ph-check-circle"></i><span>Registrazione Completata</span>`;
                 
-                // Nota vitale: isProcessing NON viene resettato qui.
-                // Resterà bloccato finché l'utente non cliccherà il bottone abilitato (che richiama setType -> reset isProcessing -> start scanner).
             }, 300);
         }
 
@@ -836,7 +873,7 @@
             setTimeout(() => {
                 rw.classList.remove('error');
                 st.innerHTML = `<i class="ph ph-scan"></i><span>Riprova: Inquadra il Totem</span>`;
-                isProcessing = false; // Solo se c'è un errore permettiamo una nuova scansione
+                isProcessing = false; 
             }, 3000);
         }
     </script>
